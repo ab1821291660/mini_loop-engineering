@@ -19,9 +19,9 @@ class Budget:
     making progress. Exhausting a budget is a *signal*, not merely a stop
     (Chapter 3)."""
 
-    max_iterations: int = 12
+    max_iterations: int = 12##===================================
     max_tokens: int = 100_000
-    max_tool_calls: int = 40
+    max_tool_calls: int = 40##===================================
     max_seconds: float = 300.0
     max_cost_usd: float = 5.0
 
@@ -38,10 +38,11 @@ class Budget:
         return None
 
 
+
+
 # A stopping rule inspects the proposed next action and may veto it. Returning a
 # string blocks the action with that reason; returning None allows it.
 StoppingRule = Callable[[LoopState, str, dict], str | None]
-
 
 def destructive_action_guard(dangerous: set[str] | None = None) -> StoppingRule:
     """Block irreversible tools unless a human has approved them in scratchpad."""
@@ -61,7 +62,7 @@ def destructive_action_guard(dangerous: set[str] | None = None) -> StoppingRule:
 def scope_guard(allowed_paths: tuple[str, ...]) -> StoppingRule:
     """Block file writes outside the task's declared boundary."""
 
-    def rule(state: LoopState, tool_name: str, args: dict) -> str | None:
+    def rule(state: LoopState, tool_name: str, args: dict) -> str | None:#'python_exec'  #{'code': 'print(sum(range(9)) + 6)'}
         if tool_name in {"write_file", "edit_file"}:
             path = str(args.get("path", ""))
             if not path.startswith(allowed_paths):
@@ -71,28 +72,30 @@ def scope_guard(allowed_paths: tuple[str, ...]) -> StoppingRule:
     return rule
 
 
+
+
 @dataclass
 class TerminationPolicy:
     """Bundles a budget with a success predicate and stopping rules.
-
     The loop consults this object -- it never hard-codes "done" itself.
+    使用成功谓词和停止规则捆绑预算。
+    循环查询这个对象--它从不对“done”本身进行硬编码。
     """
-
     budget: Budget
     success_when: Callable[[LoopState], bool] = lambda s: False
-    stopping_rules: tuple[StoppingRule, ...] = ()
-    no_progress_limit: int = 3  # identical-error iterations before giving up
+    stopping_rules: tuple[StoppingRule, ...] = ()##===================================##===================================
+    no_progress_limit: int = 3##连续无进展  # identical-error iterations before giving up
 
     def check_terminal(self, state: LoopState) -> tuple[LoopPhase, str] | None:
         """Decide whether the loop must stop *now*, before the next action."""
-        if self.success_when(state):
+        if self.success_when(state):##===================================
             return LoopPhase.SUCCEEDED, "success condition met"
-        reason = self.budget.exceeded(state)
+        reason = self.budget.exceeded(state)##===================================
         if reason:
             return LoopPhase.FAILED, reason
-        stalls = state.scratchpad.get("consecutive_no_progress", 0)
-        if stalls >= self.no_progress_limit:
-            return LoopPhase.BLOCKED, f"no progress for {stalls} iterations"
+        stalls = state.scratchpad.get("consecutive_no_progress", 0)##连续无进展##===================================
+        if stalls >= self.no_progress_limit:##连续无进展##===================================
+            return LoopPhase.BLOCKED, f"no progress for {stalls} iterations"##连续无进展--转人工##===================================##===================================
         return None
 
     def veto_action(self, state: LoopState, tool_name: str, args: dict) -> str | None:

@@ -1,5 +1,5 @@
 from .agent_loop import AgentLoop, LoopResult
-from .control import Budget, TerminationPolicy, destructive_action_guard, scope_guard
+from .control_stop import Budget, TerminationPolicy, destructive_action_guard, scope_guard
 from .state import LoopPhase, LoopState, Transition
 
 __all__ = [

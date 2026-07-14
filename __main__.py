@@ -21,7 +21,7 @@ if __package__ in (None, ""):
 
 
 from .core.agent_loop import AgentLoop
-from .core.control import Budget, TerminationPolicy, scope_guard
+from .core.control_stop import Budget, TerminationPolicy, scope_guard
 from .core.state import LoopPhase
 from .llm.base import LLMResponse, Message
 from .llm.mock import MockLLM, call_tool, say
@@ -50,14 +50,15 @@ def demo_react(real: bool = False) -> int:
     tools = ToolRegistry()
     tools.register(make_python_exec())
 
-    policy = TerminationPolicy(
-        budget=Budget(max_iterations=6, max_tool_calls=4),
-        success_when=lambda s: False,  # success is decided by the verifier
-        stopping_rules=(scope_guard(allowed_paths=("src/",)),),
-    )
 
     verifier = KeywordVerifier("tests-pass")
 
+
+    policy = TerminationPolicy(
+        budget=Budget(max_iterations=6, max_tool_calls=4),##===================================
+        success_when=lambda s: False,  # success is decided by the verifier
+        stopping_rules=(scope_guard(allowed_paths=("src/",)),),##===================================
+    )
     tracer = Tracer(echo=True)
 
 
@@ -65,9 +66,12 @@ def demo_react(real: bool = False) -> int:
     result = loop.run("Compute a number and confirm with a passing check.")##===================================
     print("\n=== RESULT ===")
     print(result.report())##===================================
-    print("final:", result.final_message)
     print("phase:", result.phase.value)
-    return 0 if result.phase is LoopPhase.SUCCEEDED else 1
+    print("final:", result.final_message)
+    print("state:", result.state.__dict__)
+    print("tracer:", result.tracer.__dict__)
+    print(0 if result.phase is LoopPhase.SUCCEEDED    else 1)
+    return 0 if result.phase is LoopPhase.SUCCEEDED    else 1
 
 
 def demo_budget() -> int:
@@ -87,7 +91,7 @@ def demo_budget() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="loop_engineering_lab")
-    parser.add_argument("command", nargs="?", default="budget", choices=["demo", "budget"], help="which demo to run (default: demo)")##===================================
+    parser.add_argument("command", nargs="?", default="demo", choices=["demo", "budget"], help="which demo to run (default: demo)")##===================================
     parser.add_argument("--real", action="store_true", help="use a real LLM provider")##===================================
     args = parser.parse_args(argv)
     if args.command == "demo":
@@ -98,18 +102,25 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     sys.exit(main())
 # #D:\anaconda3\envs\58\python.exe D:\Github_romote\mini_loop-engineering\__main__.py
-# {"iteration": 1, "kind": "model", "detail": {"wants_tool": true, "tokens": 24}, "at": 1784019333.760848}
-# {"iteration": 1, "kind": "tool", "detail": {"name": "python_exec", "ok": true}, "at": 1784019333.7618446}
-# {"iteration": 2, "kind": "model", "detail": {"wants_tool": false, "tokens": 24}, "at": 1784019333.7618446}
-# {"iteration": 2, "kind": "verify", "detail": {"name": "contains:tests-pass", "passed": true}, "at": 1784019333.7618446}
-# {"iteration": 2, "kind": "terminal", "detail": {"phase": "succeeded"}, "at": 1784019333.7618446}
+# {"iteration": 1, "kind": "model", "detail": {"wants_tool": true, "tokens": 24}, "at": 1784036646.348955}
+# {"iteration": 1, "kind": "tool", "detail": {"name": "python_exec", "ok": true}, "at": 1784036646.348955}
+##
+# {"iteration": 2, "kind": "model", "detail": {"wants_tool": false, "tokens": 24}, "at": 1784036646.348955}
+# {"iteration": 2, "kind": "verify", "detail": {"name": "contains:tests-pass", "passed": true}, "at": 1784036646.348955}
+# {"iteration": 2, "kind": "terminal", "detail": {"phase": "succeeded"}, "at": 1784036646.348955}
 #
 # === RESULT ===
-# phase=succeeded iterations=2 tokens=48 tools=1 events={'model': 2, 'tool': 1, 'verify': 1, 'terminal': 1}
-# final: The sum is 42. tests-pass
+# ----phase=succeeded ----final_message=The sum is 42. tests-pass   ----iterations=2 tokens=48 tools=1 ----events={'model': 2, 'tool': 1, 'verify': 1, 'terminal': 1}
 # phase: succeeded
-# Process finished with exit code 0
+# final: The sum is 42. tests-pass
+# state: {'goal': 'Compute a number and confirm with a passing check.', 'phase': <LoopPhase.SUCCEEDED: 'succeeded'>, 'iteration': 2, 'messages': [Message(role='system', content='You are an autonomous engineering agent operating inside a verification loop. Work toward the goal one step at a time. Call a tool when you need to act on the world; reply with a final answer only when the goal is demonstrably met.', tool_call_id=None), Message(role='user', content='Compute a number and confirm with a passing check.', tool_call_id=None), Message(role='tool', content='[OK] 42\n', tool_call_id='c1'), Message(role='assistant', content='The sum is 42. tests-pass', tool_call_id=None)], 'transitions': [Transition(iteration=1, from_phase=<LoopPhase.PLANNING: 'planning'>, to_phase=<LoopPhase.REASONING: 'reasoning'>, reason='request next action', at=1784036646.348955), Transition(iteration=1, from_phase=<LoopPhase.REASONING: 'reasoning'>, to_phase=<LoopPhase.ACTING: 'acting'>, reason='invoke python_exec', at=1784036646.348955), Transition(iteration=1, from_phase=<LoopPhase.ACTING: 'acting'>, to_phase=<LoopPhase.OBSERVING: 'observing'>, reason='observe python_exec', at=1784036646.348955), Transition(iteration=2, from_phase=<LoopPhase.OBSERVING: 'observing'>, to_phase=<LoopPhase.REASONING: 'reasoning'>, reason='request next action', at=1784036646.348955), Transition(iteration=2, from_phase=<LoopPhase.REASONING: 'reasoning'>, to_phase=<LoopPhase.VERIFYING: 'verifying'>, reason='run verifiers', at=1784036646.348955), Transition(iteration=2, from_phase=<LoopPhase.VERIFYING: 'verifying'>, to_phase=<LoopPhase.SUCCEEDED: 'succeeded'>, reason='verified final answer', at=1784036646.348955)], 'tokens_used': 48, 'tool_calls_made': 1, 'started_at': 1784036646.348955, 'scratchpad': {'consecutive_no_progress': 0}}
+# tracer: {'events': [TraceEvent(iteration=1, kind='model', detail={'wants_tool': True, 'tokens': 24}, at=1784036646.348955), TraceEvent(iteration=1, kind='tool', detail={'name': 'python_exec', 'ok': True}, at=1784036646.348955), TraceEvent(iteration=2, kind='model', detail={'wants_tool': False, 'tokens': 24}, at=1784036646.348955), TraceEvent(iteration=2, kind='verify', detail={'name': 'contains:tests-pass', 'passed': True}, at=1784036646.348955), TraceEvent(iteration=2, kind='terminal', detail={'phase': 'succeeded'}, at=1784036646.348955)], '_stream': <_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>, '_echo': True}
+# 0
 
+
+
+# "The sum is 42. tests-pass"
+            ##debug：：
             # D:\anaconda3\envs\58\python.exe D:\Github_romote\mini_loop-engineering\__main__.py
             # phase=failed iterations=3 tokens=72 tools=3 events={'model': 3, 'tool': 3, 'terminal': 1}
             # phase: failed -> budget enforced correctly

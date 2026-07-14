@@ -8,7 +8,7 @@ set. These builders make that explicit: each returns a ready-to-run loop whose
 from __future__ import annotations
 
 from ..core.agent_loop import AgentLoop
-from ..core.control import Budget, TerminationPolicy
+from ..core.control_stop import Budget, TerminationPolicy
 from ..llm.base import LLMClient
 from ..tools.base import ToolRegistry
 from ..verifiers.base import KeywordVerifier, Verifier

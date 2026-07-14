@@ -5,6 +5,8 @@ encode the standard defenses: a circuit breaker that halts a whole *category* of
 action after repeated failures (broader than a per-action retry cap), and a
 stuck-state detector that fires on absence of progress even when individual
 actions differ.
+失败是正常的循环事件，而不是异常。 这些小的，可测试的对象编码了标准的防御：
+一个断路器，在重复失败后停止整个 * 类别 * 的动作（比每个动作的重试上限更广泛），以及一个卡住状态检测器，即使个别动作不同，也会在没有进展的情况下触发。
 """
 from __future__ import annotations
 
@@ -21,6 +23,8 @@ class CircuitBreaker:
     Differs from a retry cap: a retry cap governs one specific action; the
     breaker governs an entire class (e.g. "any database write") even when the
     specific failing call differs each time.
+    #给定操作类别的“阈值"失败后的跳闸，阻塞     在冷却时间过去之前继续尝试该类别。
+    与重试上限不同：重试上限控制一个特定的操作;     breaker控制整个类（例如“任何数据库写入”），即使     每次特定的失败呼叫都不同
     """
 
     threshold: int = 3
@@ -55,7 +59,9 @@ class StuckDetector:
     """Fires when a monotonic progress metric has not improved for ``patience``
     consecutive observations -- catches non-converging activity that exact
     repetition detection (Chapter 4) misses because the actions differ."""
-
+#当单调进度度量没有提高到"耐心“时激发
+    # 连续观测--捕捉非收敛活动，
+    # 重复检测（第4章）失败，因为动作不同
     patience: int = 3
     _best: float | None = None
     _stale: int = 0

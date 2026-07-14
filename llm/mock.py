@@ -35,10 +35,10 @@ class MockLLM(LLMClient):
             raise ValueError("MockLLM needs either `responses` or `policy`")
         self._responses = list(responses or [])
         self._policy = policy
-        self.call_count = 0
+        self.call_count = 0#大模型的调用次数##===================================
 
     def complete(self, messages: list[Message], tools: list[dict] | None = None) -> LLMResponse:
-        self.call_count += 1
+        self.call_count += 1#大模型的调用次数##===================================
         if self._policy is not None:
             return self._policy(messages)
         if not self._responses:

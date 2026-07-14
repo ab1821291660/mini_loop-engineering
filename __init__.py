@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from .core.agent_loop import AgentLoop, LoopResult
 from .core.state import LoopPhase, LoopState
-from .core.control import Budget, TerminationPolicy
+from .core.control_stop import Budget, TerminationPolicy
 from .llm.base import LLMClient, Message, LLMResponse
 from .llm.mock import MockLLM
 from .tools.base import Tool, ToolRegistry, ToolResult

@@ -20,7 +20,7 @@ class TraceEvent:
     kind: str           # phase | model | tool | verify | terminal
     detail: dict[str, Any] = field(default_factory=dict)
     at: float = field(default_factory=time.time)
-
+##
 class Tracer:
     """Collects events in memory and optionally streams them as JSON lines."""
     def __init__(self, stream: TextIO | None = None, echo: bool = False) -> None:

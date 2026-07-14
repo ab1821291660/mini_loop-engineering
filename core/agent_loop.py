@@ -16,31 +16,29 @@ That dependency-inversion is what lets the same 120 lines run a hermetic unit
 test and a production coding agent.
 """
 from __future__ import annotations
-
 from dataclasses import dataclass, field
-
 from ..llm.base import LLMClient, Message
-from ..observability.tracing import Tracer
 from ..tools.base import ToolRegistry
-from .control import TerminationPolicy
-from .state import LoopPhase, LoopState
+
+from .control_stop import TerminationPolicy##===================================
+from .state import LoopPhase, LoopState##===================================
+from ..observability.tracing import Tracer##========
 
 SYSTEM_PROMPT = (
     "You are an autonomous engineering agent operating inside a verification "
     "loop. Work toward the goal one step at a time. Call a tool when you need "
     "to act on the world; reply with a final answer only when the goal is "
     "demonstrably met."
-)
-
+)#你是一个在验证循环中运行的自主工程代理。 一步一个脚印地朝着目标前进。
+# 当你需要对世界采取行动时，调用一个工具;只有当目标明显达到时，才用最终答案回复
 
 @dataclass
 class LoopResult:
     """The outcome of a finished run -- success/failure plus full trace."""
-
     phase: LoopPhase
     final_message: str
-    state: LoopState
-    tracer: Tracer##===================================
+    state: LoopState##===================================
+    tracer: Tracer##========
 
     @property
     def succeeded(self) -> bool:
@@ -48,103 +46,124 @@ class LoopResult:
 
     def report(self) -> str:
         return (
-            f"phase={self.phase.value} iterations={self.state.iteration} "
-            f"tokens={self.state.tokens_used} tools={self.state.tool_calls_made} "
-            f"events={self.tracer.summary()}"
-        )
+            f"----phase={self.phase.value} ----final_message={self.final_message}   ----iterations={self.state.iteration} tokens={self.state.tokens_used} tools={self.state.tool_calls_made} "
+            f"----events={self.tracer.summary()}"##========
+        )# phase=succeeded  iterations=2  tokens=48  tools=1   events={'model': 2, 'tool': 1, 'verify': 1, 'terminal': 1}
+
 
 
 class AgentLoop:
     """A single-agent observe--reason--act loop with explicit control."""
-
     def __init__(
         self,
         llm: LLMClient,
         tools: ToolRegistry,
         policy: TerminationPolicy,
-        verifiers: list | None = None,
+        verifiers: list | None = None,##===================================
         tracer: Tracer | None = None,
         system_prompt: str = SYSTEM_PROMPT,
     ) -> None:
         self.llm = llm
         self.tools = tools
         self.policy = policy
-        self.verifiers = verifiers or []
+        self.verifiers = verifiers or []##===================================
         self.tracer = tracer or Tracer()
         self.system_prompt = system_prompt
 
-    def run(self, goal: str) -> LoopResult:
-        state = LoopState(goal=goal)
-        state.add_message("system", self.system_prompt)
-        state.add_message("user", goal)
 
-        while not state.phase.is_terminal:
+    def run(self, goal: str) -> LoopResult:
+        state = LoopState(goal=goal)##===================================
+        state.add_message("system", self.system_prompt)##===================================##===================================##===================================##===================================
+        state.add_message("user", goal)##===================================##===================================##===================================##===================================
+
+        while not state.phase.is_terminal:##{LoopPhase.SUCCEEDED, LoopPhase.BLOCKED, LoopPhase.FAILED}
             # 1) Control gate -- may we take another iteration at all?
-            terminal = self.policy.check_terminal(state)
+            # terminal = self.policy.check_terminal(state)##budget--success_when--no_progress_limit连续无进展----stopping_rules见下面##===================================##===================================
+            # terminal = self.policy.check_terminal(state)##budget--success_when--no_progress_limit连续无进展----stopping_rules见下面##===================================##===================================
+            # terminal = self.policy.check_terminal(state)##budget--success_when--no_progress_limit连续无进展----stopping_rules见下面##===================================##===================================
+            terminal = self.policy.check_terminal(state)##budget--success_when--no_progress_limit连续无进展----stopping_rules见下面##===================================##===================================
             if terminal is not None:
                 phase, reason = terminal
-                state.transition_to(phase, reason)
-                self.tracer.emit(state.iteration, "terminal", phase=phase.value, reason=reason)
+                state.transition_to(phase, reason)##====##====
+                self.tracer.emit(state.iteration, "terminal", phase=phase.value, reason=reason)##===================================##===================================##===================================##===================================
                 break
 
-            state.iteration += 1
+            state.iteration += 1##========
+
+
+
 
             # 2) Reason -- ask the model for the next move.
-            state.transition_to(LoopPhase.REASONING, "request next action")
-            response = self.llm.complete(state.messages, tools=self.tools.schemas())
-            state.tokens_used += response.total_tokens
-            self.tracer.emit(
+            state.transition_to(LoopPhase.REASONING, "request next action")##====##====
+            response = self.llm.complete(state.messages,##===================================
+                                         tools=self.tools.schemas())
+            state.tokens_used += response.total_tokens##========
+            self.tracer.emit(##===================================##===================================##===================================##===================================
                 state.iteration, "model",
                 wants_tool=response.wants_tool, tokens=response.total_tokens,
             )
 
+
             # 3a) Final answer path -> verify before declaring success.
             if not response.wants_tool:
-                state.add_message("assistant", response.text)
-                if self._verify(state):
-                    state.transition_to(LoopPhase.SUCCEEDED, "verified final answer")
-                    self.tracer.emit(state.iteration, "terminal", phase="succeeded")
+                state.add_message("assistant", response.text)##===================================##===================================##===================================##===================================
+                # if self._verify(state):##===================================
+                # if self._verify(state):##===================================
+                # if self._verify(state):##===================================
+                # if self._verify(state):##===================================
+                if self._verify(state):##===================================
+                    ##按理应该放这儿
+                    ##按理应该放这儿
+                    # self._record_no_progress(state, made_progress=True)  ##===================================
+                    state.transition_to(LoopPhase.SUCCEEDED, "verified final answer")##====##====
+                    self.tracer.emit(state.iteration, "terminal", phase="succeeded")##===================================##===================================##===================================##===================================
                     return LoopResult(LoopPhase.SUCCEEDED, response.text, state, self.tracer)
                 # Verification failed -- feed that back and keep looping.
-                self._record_no_progress(state, made_progress=False)
+                self._record_no_progress(state, made_progress=False)##===================================
                 continue
-
             # 3b) Action path -- run the requested tool calls.
-            self._record_no_progress(state, made_progress=True)
-            for call in response.tool_calls:
-                veto = self.policy.veto_action(state, call.name, call.arguments)
+            self._record_no_progress(state, made_progress=True)##===================================
+            for call in response.tool_calls:##ToolCall(id='c1', name='python_exec', arguments={'code': 'print(sum(range(9)) + 6)'})
+                # veto = self.policy.veto_action(state, call.name, call.arguments)##stopping_rules##===================================##===================================
+                # veto = self.policy.veto_action(state, call.name, call.arguments)##stopping_rules##===================================##===================================
+                # veto = self.policy.veto_action(state, call.name, call.arguments)##stopping_rules##===================================##===================================
+                veto = self.policy.veto_action(state, call.name, call.arguments)##见此处stopping_rules  ##===================================##===================================
                 if veto is not None:
-                    state.transition_to(LoopPhase.BLOCKED, veto)
-                    self.tracer.emit(state.iteration, "terminal", phase="blocked", reason=veto)
+                    state.transition_to(LoopPhase.BLOCKED, veto)##====##====
+                    self.tracer.emit(state.iteration, "terminal", phase="blocked", reason=veto)##到人工介入blocked##===================================##===================================##===================================##===================================
                     return LoopResult(LoopPhase.BLOCKED, veto, state, self.tracer)
-
-                state.transition_to(LoopPhase.ACTING, f"invoke {call.name}")
-                result = self.tools.invoke(call.name, call.arguments)
+                state.transition_to(LoopPhase.ACTING, f"invoke {call.name}")##====##====
+                result = self.tools.invoke(call.name, call.arguments)##===================================
                 state.tool_calls_made += 1
-                self.tracer.emit(state.iteration, "tool", name=call.name, ok=result.ok)
+                self.tracer.emit(state.iteration, "tool", name=call.name, ok=result.ok)##===================================##===================================##===================================##===================================
+                state.transition_to(LoopPhase.OBSERVING, f"observe {call.name}")##====##====
+                state.add_message("tool", result.render(), tool_call_id=call.id)##===================================##===================================##===================================##===================================
 
-                state.transition_to(LoopPhase.OBSERVING, f"observe {call.name}")
-                state.add_message("tool", result.render(), tool_call_id=call.id)
 
         # Loop exited without an in-band success return.
         final = state.messages[-1].content if state.messages else ""
         return LoopResult(state.phase, final, state, self.tracer)
 
-    # --- helpers ----------------------------------------------------------
 
+
+
+    # --- helpers ----------------------------------------------------------
     def _verify(self, state: LoopState) -> bool:
         if not self.verifiers:
             return True
-        state.transition_to(LoopPhase.VERIFYING, "run verifiers")
+        state.transition_to(LoopPhase.VERIFYING, "run verifiers")##====##====
         for verifier in self.verifiers:
-            verdict = verifier.check(state)
-            self.tracer.emit(state.iteration, "verify", name=verifier.name, passed=verdict.passed)
+            verdict = verifier.check(state)##===================================##===================================
+            self.tracer.emit(state.iteration, "verify", name=verifier.name, passed=verdict.passed)##===================================##===================================##===================================##===================================
             if not verdict.passed:
-                state.add_message("user", f"Verification failed: {verdict.reason}")
+                state.add_message("user", f"Verification failed: {verdict.reason}")##===================================##===================================##===================================##===================================
                 return False
         return True
 
     @staticmethod
+    # def _record_no_progress(state: LoopState, made_progress: bool) -> None:
+    # def _record_no_progress(state: LoopState, made_progress: bool) -> None:
+    # def _record_no_progress(state: LoopState, made_progress: bool) -> None:
     def _record_no_progress(state: LoopState, made_progress: bool) -> None:
-        key = "consecutive_no_progress"
-        state.scratchpad[key] = 0 if made_progress else state.scratchpad.get(key, 0) + 1
+        key = "consecutive_no_progress"#no_progress_limit: int = 3##连续无进展
+        state.scratchpad[key] = 0 if made_progress    else state.scratchpad.get(key, 0) + 1
