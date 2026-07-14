@@ -46,7 +46,6 @@ def _react_policy(messages: list[Message]) -> LLMResponse:
 def demo_react(real: bool = False) -> int:
     """A minimal verified ReAct loop end to end."""
     llm = MockLLM(policy=_react_policy)##===================================
-
     tools = ToolRegistry()
     tools.register(make_python_exec())
 
@@ -62,7 +61,7 @@ def demo_react(real: bool = False) -> int:
     tracer = Tracer(echo=True)
 
 
-    loop = AgentLoop(llm, tools, policy, verifiers=[verifier], tracer=tracer)##===================================
+    loop = AgentLoop(llm, tools, policy,    verifiers=[verifier], tracer=tracer)##===================================
     result = loop.run("Compute a number and confirm with a passing check.")##===================================
     print("\n=== RESULT ===")
     print(result.report())##===================================
@@ -80,18 +79,27 @@ def demo_budget() -> int:
     forever = MockLLM(policy=lambda msgs: call_tool("python_exec", code="pass"))
     tools = ToolRegistry()
     tools.register(make_python_exec())
+
+
     policy = TerminationPolicy(budget=Budget(max_iterations=3, max_tool_calls=3))
-    loop = AgentLoop(forever, tools, policy, tracer=Tracer())
-    result = loop.run("Loop forever (the budget should stop me).")
-    print(result.report())
-    print("phase:", result.phase.value, "->", "budget enforced correctly"
-          if result.phase is LoopPhase.FAILED else "BUDGET NOT ENFORCED")
+
+
+    loop = AgentLoop(forever, tools, policy,    tracer=Tracer())##===================================
+    result = loop.run("Loop forever (the budget should stop me).")##===================================
+    print("phase:", result.phase.value, "->", "budget enforced correctly" if result.phase is LoopPhase.FAILED
+         else "BUDGET NOT ENFORCED")
+    print(result.report())##===================================
+    print("phase:", result.phase.value)
+    print("final:", result.final_message)
+    print("state:", result.state.__dict__)
+    print("tracer:", result.tracer.__dict__)
+    print(0 if result.phase is LoopPhase.FAILED    else 1)
     return 0 if result.phase is LoopPhase.FAILED else 1
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="loop_engineering_lab")
-    parser.add_argument("command", nargs="?", default="demo", choices=["demo", "budget"], help="which demo to run (default: demo)")##===================================
+    parser.add_argument("command", nargs="?", default="budget", choices=["demo", "budget"], help="which demo to run (default: demo)")##===================================
     parser.add_argument("--real", action="store_true", help="use a real LLM provider")##===================================
     args = parser.parse_args(argv)
     if args.command == "demo":
@@ -121,8 +129,8 @@ if __name__ == "__main__":
 
 # "The sum is 42. tests-pass"
             ##debug：：
-            # D:\anaconda3\envs\58\python.exe D:\Github_romote\mini_loop-engineering\__main__.py
-            # phase=failed iterations=3 tokens=72 tools=3 events={'model': 3, 'tool': 3, 'terminal': 1}
+            #D:\anaconda3\envs\58\python.exe D:\Github_romote\mini_loop-engineering\__main__.py
+            # ----phase=failed ----final_message=[OK] (no output)   ----iterations=3 tokens=72 tools=3 ----events={'model': 3, 'tool': 3, 'terminal': 1}
             # phase: failed -> budget enforced correctly
-            # Process finished with exit code 0
+
 

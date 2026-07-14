@@ -43,11 +43,8 @@ class Episode:
     succeeded: bool
     lesson: str
     at: float = field(default_factory=time.time)
-
-
 class EpisodicMemory:
     """A JSON-lines durable store of past runs, queryable by keyword."""
-
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -62,6 +59,7 @@ class EpisodicMemory:
         hits: list[Episode] = []
         for line in self.path.read_text().splitlines():
             data = json.loads(line)
-            if query.lower() in data["goal"].lower() or query.lower() in data["lesson"].lower():
+            if query.lower() in data["goal"].lower()  or query.lower() in data["lesson"].lower():
                 hits.append(Episode(**data))
         return hits[-limit:]
+
