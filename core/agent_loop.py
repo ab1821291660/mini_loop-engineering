@@ -40,7 +40,7 @@ class LoopResult:
     phase: LoopPhase
     final_message: str
     state: LoopState
-    tracer: Tracer
+    tracer: Tracer##===================================
 
     @property
     def succeeded(self) -> bool:

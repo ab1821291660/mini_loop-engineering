@@ -54,7 +54,6 @@ def make_file_tools(workdir: Path) -> tuple[Tool, Tool]:
     """Read/write tools confined to ``workdir`` (path-traversal is rejected)."""
     workdir = workdir.resolve()
     workdir.mkdir(parents=True, exist_ok=True)
-
     def _safe(path: str) -> Path:
         target = (workdir / path).resolve()
         if not str(target).startswith(str(workdir)):

@@ -21,13 +21,11 @@ class TraceEvent:
     detail: dict[str, Any] = field(default_factory=dict)
     at: float = field(default_factory=time.time)
 
-
 class Tracer:
     """Collects events in memory and optionally streams them as JSON lines."""
-
     def __init__(self, stream: TextIO | None = None, echo: bool = False) -> None:
-        self.events: list[TraceEvent] = []
-        self._stream = stream if stream is not None else sys.stdout
+        self.events: list[TraceEvent] = []##===================================
+        self._stream = stream if stream is not None  else sys.stdout
         self._echo = echo
 
     def emit(self, iteration: int, kind: str, **detail: Any) -> None:
@@ -40,5 +38,5 @@ class Tracer:
     def summary(self) -> dict[str, int]:
         counts: dict[str, int] = {}
         for e in self.events:
-            counts[e.kind] = counts.get(e.kind, 0) + 1
+            counts[e.kind] = counts.get(e.kind, 0) + 1##===================================
         return counts

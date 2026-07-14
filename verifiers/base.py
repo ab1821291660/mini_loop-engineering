@@ -10,13 +10,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from ..core.state import LoopState
-
-
+from ..core.state import LoopState##===================================
 @dataclass
 class Verdict:
     passed: bool
     reason: str = ""
+
+
 
 
 class Verifier:
@@ -38,7 +38,7 @@ class PredicateVerifier(Verifier):
 
     def check(self, state: LoopState) -> Verdict:
         final = next(
-            (m.content for m in reversed(state.messages) if m.role == "assistant"),
+            (m.content for m in reversed(state.messages) if m.role == "assistant"),##===================================
             "",
         )
         if self._predicate(final):

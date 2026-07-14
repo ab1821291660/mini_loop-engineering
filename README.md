@@ -24,25 +24,26 @@ the demos and tests are reproducible offline and in CI.
 | `tests/` | — | Hermetic unit tests |
 
 ## Run
-
 ```bash
+直接运行:python __main__.py demo 或 python __main__.py budget
+也可从父目录 D:\Github_romote 用包方式运行
 # from the repository root
 python -m loop_engineering_lab demo      # a verified ReAct loop, end to end
 python -m loop_engineering_lab budget     # a runaway loop stopped by its budget
 
 # tests
 pip install pytest
-pytest loop_engineering_lab/tests
+pytest loop_engineering_lab/tests  ##===================================loop_engineering_lab
 ```
 
-## Use a real model (optional)
 
+## Use a real model (optional)
 ```bash
 pip install openai
 export OPENAI_API_KEY=sk-...
 python -m loop_engineering_lab demo --real
 ```
-
 The agent loop depends only on the `LLMClient` protocol, so swapping the mock
 for a real provider changes no orchestration code — that seam is the point.
 # loop-engineering
+

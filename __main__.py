@@ -5,9 +5,20 @@ Every demo runs on the deterministic MockLLM so it works with no API key. Pass
 API key).
 """
 from __future__ import annotations
-
 import argparse
+import os
 import sys
+# 允许直接以脚本方式运行(python __main__.py):
+# 该项目使用相对导入,必须作为包运行。若不是通过包上下文启动(__package__ 为空),
+# 就把父目录加入 sys.path 并设置 __package__,以便下面的相对导入正常工作。
+#它在直接运行时,把父目录 D:\Github_romote 加入 sys.path,并把 __package__ 设为文件夹名,从而人为建立起包上下文,让后面的相对导入(以及子包间的 .. 导入)都能正常解析
+if __package__ in (None, ""):
+    _here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.dirname(_here))
+    __package__ = os.path.basename(_here)
+
+
+
 
 from .core.agent_loop import AgentLoop
 from .core.control import Budget, TerminationPolicy, scope_guard
@@ -27,16 +38,14 @@ def _react_policy(messages: list[Message]) -> LLMResponse:
     a real model, so the demo is fully deterministic and offline.
     """
     last = messages[-1]
-    if last.role == "tool":
+    if last.role == "tool":##工具执行的结果
         # We have observed the tool output -- now produce the verified answer.
-        return say("The sum is 42. tests-pass", tokens=12)
-    # First turn: decide to act.
-    return call_tool("python_exec", code="print(sum(range(9)) + 6)")
-
-
+        return say("The sum is 42. tests-pass", tokens=12)##===================================
+    # First turn: decide to act.##大模型结果
+    return call_tool("python_exec", code="print(sum(range(9)) + 6)")##===================================
 def demo_react(real: bool = False) -> int:
     """A minimal verified ReAct loop end to end."""
-    llm = MockLLM(policy=_react_policy)
+    llm = MockLLM(policy=_react_policy)##===================================
 
     tools = ToolRegistry()
     tools.register(make_python_exec())
@@ -46,14 +55,16 @@ def demo_react(real: bool = False) -> int:
         success_when=lambda s: False,  # success is decided by the verifier
         stopping_rules=(scope_guard(allowed_paths=("src/",)),),
     )
+
     verifier = KeywordVerifier("tests-pass")
+
     tracer = Tracer(echo=True)
 
-    loop = AgentLoop(llm, tools, policy, verifiers=[verifier], tracer=tracer)
-    result = loop.run("Compute a number and confirm with a passing check.")
 
+    loop = AgentLoop(llm, tools, policy, verifiers=[verifier], tracer=tracer)##===================================
+    result = loop.run("Compute a number and confirm with a passing check.")##===================================
     print("\n=== RESULT ===")
-    print(result.report())
+    print(result.report())##===================================
     print("final:", result.final_message)
     print("phase:", result.phase.value)
     return 0 if result.phase is LoopPhase.SUCCEEDED else 1
@@ -76,16 +87,31 @@ def demo_budget() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="loop_engineering_lab")
-    parser.add_argument("command", choices=["demo", "budget"], help="which demo to run")
-    parser.add_argument("--real", action="store_true", help="use a real LLM provider")
+    parser.add_argument("command", nargs="?", default="budget", choices=["demo", "budget"], help="which demo to run (default: demo)")##===================================
+    parser.add_argument("--real", action="store_true", help="use a real LLM provider")##===================================
     args = parser.parse_args(argv)
-
     if args.command == "demo":
-        return demo_react(real=args.real)
+        return demo_react(real=args.real)##===================================
     if args.command == "budget":
-        return demo_budget()
+        return demo_budget()##===================================
     return 2
-
-
 if __name__ == "__main__":
     sys.exit(main())
+# #D:\anaconda3\envs\58\python.exe D:\Github_romote\mini_loop-engineering\__main__.py
+# {"iteration": 1, "kind": "model", "detail": {"wants_tool": true, "tokens": 24}, "at": 1784019333.760848}
+# {"iteration": 1, "kind": "tool", "detail": {"name": "python_exec", "ok": true}, "at": 1784019333.7618446}
+# {"iteration": 2, "kind": "model", "detail": {"wants_tool": false, "tokens": 24}, "at": 1784019333.7618446}
+# {"iteration": 2, "kind": "verify", "detail": {"name": "contains:tests-pass", "passed": true}, "at": 1784019333.7618446}
+# {"iteration": 2, "kind": "terminal", "detail": {"phase": "succeeded"}, "at": 1784019333.7618446}
+#
+# === RESULT ===
+# phase=succeeded iterations=2 tokens=48 tools=1 events={'model': 2, 'tool': 1, 'verify': 1, 'terminal': 1}
+# final: The sum is 42. tests-pass
+# phase: succeeded
+# Process finished with exit code 0
+
+            # D:\anaconda3\envs\58\python.exe D:\Github_romote\mini_loop-engineering\__main__.py
+            # phase=failed iterations=3 tokens=72 tools=3 events={'model': 3, 'tool': 3, 'terminal': 1}
+            # phase: failed -> budget enforced correctly
+            # Process finished with exit code 0
+

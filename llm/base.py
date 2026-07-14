@@ -23,6 +23,8 @@ class Message:
     tool_call_id: str | None = None
 
 
+
+
 @dataclass
 class ToolCall:
     """A structured request from the model to invoke a named tool."""
@@ -30,8 +32,6 @@ class ToolCall:
     id: str
     name: str
     arguments: dict[str, Any] = field(default_factory=dict)
-
-
 @dataclass
 class LLMResponse:
     """Normalised response. Either ``text`` (final answer) or ``tool_calls``."""

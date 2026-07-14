@@ -63,11 +63,13 @@ class ToolRegistry:
     def schemas(self) -> list[dict[str, Any]]:
         return [t.schema() for t in self._tools.values()]
 
+
+
     def has(self, name: str) -> bool:
         return name in self._tools
-
     def is_side_effecting(self, name: str) -> bool:
         return self._tools[name].side_effecting if name in self._tools else False
+
 
     def invoke(self, name: str, arguments: dict[str, Any]) -> ToolResult:
         if name not in self._tools:

@@ -12,18 +12,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from ..core.state import LoopState
+from ..core.state import LoopState##===================================
 from ..llm.base import LLMClient, Message
 from .base import Verdict, Verifier
-
-
 @dataclass
 class DimensionResult:
     name: str
     passed: bool
     detail: str = ""
-
-
 @dataclass
 class RubricResult:
     dimensions: list[DimensionResult] = field(default_factory=list)
@@ -46,15 +42,15 @@ class RubricResult:
         return "Rubric failures:\n" + "\n".join(f"  - {d.name}: {d.detail}" for d in failed)
 
 
+
+
 # A deterministic dimension is just a predicate over the final output text.
 DeterministicCheck = Callable[[str], DimensionResult]
-
 
 def deterministic(name: str, predicate: Callable[[str], bool], on_fail: str) -> DeterministicCheck:
     def check(output: str) -> DimensionResult:
         return DimensionResult(name, passed=predicate(output), detail="" if predicate(output) else on_fail)
     return check
-
 
 class RubricGrader(Verifier):
     """A maker/checker grader: deterministic dimensions plus optional agentic ones.
@@ -72,19 +68,10 @@ class RubricGrader(Verifier):
         judge_llm: LLMClient | None = None,
         judge_criteria: dict[str, str] | None = None,
     ) -> None:
-        self._checks = deterministic_checks or []
+        self._checks = deterministic_checks or []##===================================
         self._judge = judge_llm
         self._criteria = judge_criteria or {}
 
-    def grade(self, output: str) -> RubricResult:
-        result = RubricResult()
-        # Deterministic first -- cheap, unambiguous.
-        for check in self._checks:
-            result.dimensions.append(check(output))
-        # Agentic dimensions only for criteria that need judgment.
-        for name, criterion in self._criteria.items():
-            result.dimensions.append(self._judge_dimension(name, criterion, output))
-        return result
 
     def _judge_dimension(self, name: str, criterion: str, output: str) -> DimensionResult:
         if self._judge is None:
@@ -93,12 +80,22 @@ class RubricGrader(Verifier):
             Message("system", "You are a strict grader. Reply 'PASS' or 'FAIL: <reason>'."),
             Message("user", f"CRITERION: {criterion}\n\nOUTPUT:\n{output}"),
         ]
-        verdict = self._judge.complete(messages).text.strip()
+        verdict = self._judge.complete(messages).text.strip()##===================================
         passed = verdict.upper().startswith("PASS")
         detail = "" if passed else (verdict.split(":", 1)[1].strip() if ":" in verdict else verdict)
         return DimensionResult(name, passed=passed, detail=detail)
-
-    def check(self, state: LoopState) -> Verdict:
+    def grade(self, output: str) -> RubricResult:
+        result = RubricResult()
+        # Deterministic first -- cheap, unambiguous.
+        for check in self._checks:
+            result.dimensions.append(check(output))##===================================
+        ##
+        ##
+        # Agentic dimensions only for criteria that need judgment.
+        for name, criterion in self._criteria.items():
+            result.dimensions.append(self._judge_dimension(name, criterion, output))##===================================
+        return result
+    def check(self, state: LoopState) -> Verdict:##===================================
         output = next((m.content for m in reversed(state.messages) if m.role == "assistant"), "")
-        result = self.grade(output)
+        result = self.grade(output)##===================================
         return Verdict(passed=result.passed, reason=result.feedback())

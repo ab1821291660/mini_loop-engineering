@@ -24,8 +24,6 @@ def error_fingerprint(text: str) -> str:
     cls = m.group(1) if m else "Error"
     first = text.strip().splitlines()[-1] if text.strip() else ""
     return f"{cls}:{first[:80]}"
-
-
 def structured_feedback(
     result: ToolResult,
     *,
@@ -37,11 +35,13 @@ def structured_feedback(
     if result.ok:
         return f"[OK] (goal: {goal})\n{result.content.strip()}"
 
-    fp = error_fingerprint(result.content)
+
+    fp = error_fingerprint(result.content)##===================================
     repeat = False
     if scratchpad is not None:
-        repeat = scratchpad.has_tried("tool_error", fp)
-        scratchpad.record_attempt("tool_error", "failed", fp)
+        repeat = scratchpad.has_tried("tool_error", fp)##===================================
+        scratchpad.record_attempt("tool_error", "failed", fp)##===================================
+
 
     parts = [
         f"[FAILED] while pursuing: {goal}",

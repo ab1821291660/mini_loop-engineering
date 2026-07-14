@@ -54,5 +54,5 @@ class OpenAIAdapter(LLMClient):
     def _encode(m: Message) -> dict[str, Any]:  # pragma: no cover
         out: dict[str, Any] = {"role": m.role, "content": m.content}
         if m.tool_call_id:
-            out["tool_call_id"] = m.tool_call_id
+            out["tool_call_id"] = m.tool_call_id##===================================
         return out
